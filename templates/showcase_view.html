@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/showcase">Showcase</a></p><h1>{{ p.name }}</h1>
+<iframe title="{{ p.name }}" src="/showcase/{{ p.id }}/run" sandbox="allow-scripts allow-forms allow-modals" style="width:100%;height:65vh;background:#fff;border:0"></iframe>
+<form method="post">{{ csrf() }}<button name="like">Like ({{ likes }})</button></form>
+{% if teacher %}<form method="post" action="/showcase/toggle/{{ p.id }}">{{ csrf() }}<button>Remove from showcase</button></form>{% endif %}
+<h2>Comments</h2>
+{% for c in notes %}<p><b>{{ c.username }}</b>: {{ c.body }}</p>
+{% if teacher or c.user_id == g.user.id %}<form method="post" action="/showcase/comment/{{ c.id }}/delete">{{ csrf() }}<button>Delete</button></form>{% endif %}
+{% else %}<p>No comments yet.</p>{% endfor %}
+<form method="post">{{ csrf() }}<label>What works well? <input name="works" maxlength="240" required></label><label>One thing to try <input name="try" maxlength="240"></label><button class="btn primary">Post feedback</button></form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "project_base.html" %}
+{% block content %}
+<form method="post" class="stack">
+  {{ csrf() }}
+  <label>File path
+    {% if file %}<input value="{{ file.path }}" disabled class="mono">
+    {% else %}<input name="path" value="{{ default_path }}" required class="mono" placeholder="src/main.py">{% endif %}
+  </label>
+  <textarea name="content" rows="24" class="code-edit" spellcheck="false" autofocus>{{ content or '' }}</textarea>
+  <label>Change note <input name="message" maxlength="200" placeholder="What did you change?"></label>
+  <div class="row">
+    <button class="btn primary">Save {{ 'new version' if file else 'file' }}</button>
+    <a class="btn" href="{{ url_for('file_view', pid=g.project.id, fid=file.id) if file else url_for('project', pid=g.project.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

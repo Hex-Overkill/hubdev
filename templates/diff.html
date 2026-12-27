@@ -1,0 +1,65 @@
+{% extends "project_base.html" %}
+{% block content %}
+<div class="row between">
+  <div class="crumbs"><a href="{{ url_for('file_view', pid=g.project.id, fid=file.id) }}">← {{ file.path.rsplit('/',1)[-1] }}</a> / <strong>Compare versions</strong></div>
+</div>
+
+<form method="get" class="card diffbar">
+  <label>From
+    <select name="a">{% for v in versions %}<option value="{{ v.version }}" {{ 'selected' if v.version==a }}>v{{ v.version }} · {{ v.username }} · {{ v.created }}</option>{% endfor %}</select>
+  </label>
+  <label>To
+    <select name="b">{% for v in versions %}<option value="{{ v.version }}" {{ 'selected' if v.version==b }}>v{{ v.version }} · {{ v.username }} · {{ v.created }}</option>{% endfor %}</select>
+  </label>
+  <label>Layout
+    <select name="view"><option value="split" {{ 'selected' if view=='split' }}>Side by side</option><option value="unified" {{ 'selected' if view=='unified' }}>Unified</option></select>
+  </label>
+  <label class="check"><input type="checkbox" name="ws" value="1" {{ 'checked' if ignore_ws }}> Ignore whitespace</label>
+  <button class="btn primary">Compare</button>
+</form>
+
+{% if va.message or vb.message %}
+<p class="small muted">v{{ b }}{% if vb.message %}: {{ vb.message }}{% endif %}{% if a != b and va.message %} · v{{ a }}: {{ va.message }}{% endif %}</p>
+{% endif %}
+
+{% if problem %}
+  <div class="empty">{{ problem }}</div>
+{% elif a == b %}
+  <div class="empty">Pick two different versions to compare.</div>
+{% elif not result.hunks %}
+  <div class="empty">No differences{{ ' (ignoring whitespace)' if ignore_ws }}. Both versions have the same text.</div>
+{% else %}
+  <p class="diffstat"><span class="plus">+{{ result.adds }}</span> <span class="minus">−{{ result.dels }}</span>
+    <span class="muted small">line{{ '' if result.adds + result.dels == 1 else 's' }} changed · v{{ a }} → v{{ b }}</span></p>
+  <div class="diffwrap">
+  <table class="diff {{ view }}">
+    {% for h in result.hunks %}
+    <tr class="hunk"><td colspan="{{ 4 if view=='split' else 3 }}">{{ h.head }}</td></tr>
+    {% if view == 'split' %}
+      {% for r in h.split %}
+      <tr class="{{ r.k }}">
+        <td class="ln">{{ r.o if r.o else '' }}</td>
+        <td class="cell {{ 'rm' if r.k in ('del','chg') }}">{{ r.old if r.old is not none else '' }}&#8203;</td>
+        <td class="ln">{{ r.n if r.n else '' }}</td>
+        <td class="cell {{ 'ad' if r.k in ('add','chg') }}">{{ r.new if r.new is not none else '' }}&#8203;</td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      {% for r in h.uni %}
+      <tr class="{{ r.k }}">
+        <td class="ln">{{ r.o if r.o else '' }}</td><td class="ln">{{ r.n if r.n else '' }}</td>
+        <td class="cell {{ 'rm' if r.k=='del' }}{{ 'ad' if r.k=='add' }}"><span class="sign">{{ '+' if r.k=='add' else ('−' if r.k=='del' else ' ') }}</span>{{ r.text }}&#8203;</td>
+      </tr>
+      {% endfor %}
+    {% endif %}
+    {% endfor %}
+  </table>
+  </div>
+{% endif %}
+<script>
+  // Phones: default to the unified layout unless one was chosen explicitly.
+  if (innerWidth < 700 && !location.search.includes('view=')) {
+    const u = new URL(location.href); u.searchParams.set('view', 'unified'); location.replace(u);
+  }
+</script>
+{% endblock %}

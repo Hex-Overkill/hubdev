@@ -1,0 +1,72 @@
+{% extends "project_base.html" %}
+{% block content %}
+<div class="cols">
+<section>
+  <p class="row"><a href="{{ url_for('run_project', pid=g.project.id) }}">Run this app</a> <a href="{{ url_for('studio', pid=g.project.id) }}">Editor and console</a></p>
+  <div class="row between">
+    <div class="crumbs">
+      <a href="{{ url_for('project', pid=g.project.id) }}">{{ g.project.name }}</a>
+      {% for name, p in crumbs %} / <a href="{{ url_for('project', pid=g.project.id, path=p) }}">{{ name }}</a>{% endfor %}
+    </div>
+    <div class="row">
+      <details class="menu">
+        <summary class="btn">Download</summary>
+        <div class="menu-list">
+          <a href="{{ url_for('download_zip', pid=g.project.id) }}">Whole project (.zip)</a>
+          {% if path %}<a href="{{ url_for('download_zip', pid=g.project.id, path=path) }}">This folder (.zip)</a>{% endif %}
+          <button form="dl-form" class="link">Selected files (.zip)</button>
+        </div>
+      </details>
+      <a class="btn" href="{{ url_for('new_file', pid=g.project.id, path=(path + '/') if path else '') }}">New file</a>
+    </div>
+  </div>
+<details class="uploader" {{ 'open' if not files and not folders }}>
+  <summary class="btn primary">Upload</summary>
+  <form method="post" action="{{ url_for('upload', pid=g.project.id) }}" enctype="multipart/form-data" class="card stack upload">
+    {{ csrf() }}
+    <strong>Upload files</strong>
+    <input type="file" name="files" multiple required>
+    <div class="two">
+      <label>Folder <input name="folder" value="{{ path }}" placeholder="optional, e.g. docs/design"></label>
+      <label>Note <input name="message" maxlength="200" placeholder="What changed?"></label>
+    </div>
+    <p class="small muted">Uploading a file with an existing name saves it as a new version. Old versions stay available.</p>
+    <button class="btn primary">Upload</button>
+  </form>
+
+<form method="post" action="{{ url_for('import_zip', pid=g.project.id) }}" enctype="multipart/form-data" class="card stack">
+  {{ csrf() }}<label>Upload an app as a zip (index.html or app.py at the top) <input type="file" name="zip" accept=".zip" required></label>
+  <button>Import zip</button>
+</form>
+</details>
+  <form id="dl-form" method="post" action="{{ url_for('download_selected', pid=g.project.id) }}">{{ csrf() }}
+  <table class="files">
+    {% if path %}<tr><td></td><td colspan="4"><a href="{{ url_for('project', pid=g.project.id, path=path.rsplit('/',1)[0] if '/' in path else '') }}">..</a></td></tr>{% endif %}
+    {% for d in folders %}
+    <tr><td></td><td class="mono"><a href="{{ url_for('project', pid=g.project.id, path=(path + '/' if path else '') + d) }}">▸ {{ d }}/</a></td><td colspan="2"></td><td class="right small"><a href="{{ url_for('download_zip', pid=g.project.id, path=(path + '/' if path else '') + d) }}">.zip</a></td></tr>
+    {% endfor %}
+    {% for f in files %}
+    <tr>
+      <td class="chk"><input type="checkbox" name="ids" value="{{ f.id }}" aria-label="Select {{ f.path.rsplit('/',1)[-1] }}"></td>
+      <td class="mono"><a href="{{ url_for('file_view', pid=g.project.id, fid=f.id) }}">{{ f.path.rsplit('/',1)[-1] }}</a></td>
+      <td class="muted small">{{ f.message or '' }}</td>
+      <td class="muted small">{{ f.username }} · v{{ f.version }}</td>
+      <td class="muted small right">{{ f.size|filesize }} · <a href="{{ url_for('file_raw', pid=g.project.id, fid=f.id, download=1) }}" title="Download">↓</a></td>
+    </tr>
+    {% endfor %}
+    {% if not files and not folders %}<tr><td colspan="5" class="empty">Nothing here yet. Upload files or create one.</td></tr>{% endif %}
+  </table>
+  </form>
+
+  {% if readme %}
+  <div class="card readme"><div class="small muted">README</div>{% if readme_md %}<div class="md">{{ readme|md }}</div>{% else %}<pre class="wrapped">{{ readme }}</pre>{% endif %}</div>
+  {% endif %}
+</section>
+<aside>
+  <h2>Activity</h2>
+  <ul class="feed">
+    {% for a in recent %}<li><b>{{ a.username }}</b> {{ a.text }} <span class="muted small">{{ a.created }}</span></li>{% endfor %}
+  </ul>
+</aside>
+</div>
+{% endblock %}

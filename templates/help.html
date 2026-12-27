@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Help · DevHub{% endblock %}
+{% block body %}
+<h1>Help</h1>
+<div class="cols">
+<section>
+  {% for r in rows %}
+  <a class="card" href="/help/{{ r.id }}"><strong>{{ r.title }}</strong> {% if r.solved %}<span class="badge open">Solved</span>{% endif %}
+    <div class="small muted">{{ r.username }} · {{ r.n }} answer{{ '' if r.n==1 else 's' }}</div></a>
+  {% else %}<div class="empty">No questions yet. Ask the first one.</div>{% endfor %}
+</section>
+<aside>
+  <h2>Ask for help</h2>
+  <form method="post" class="card stack">{{ csrf() }}
+    <label>Question <input name="title" maxlength="150" required></label>
+    <label>What have you tried? <textarea name="body" rows="5" maxlength="2000"></textarea></label>
+    <button class="btn primary">Post question</button>
+  </form>
+</aside>
+</div>
+{% endblock %}

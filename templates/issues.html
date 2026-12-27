@@ -1,0 +1,39 @@
+{% extends "project_base.html" %}
+{% block content %}
+<div class="cols">
+<section>
+  <div class="seg">
+    <a class="{{ 'on' if status=='open' }}" href="{{ url_for('issues', pid=g.project.id) }}">Open {{ counts.get('open', 0) }}</a>
+    <a class="{{ 'on' if status=='closed' }}" href="{{ url_for('issues', pid=g.project.id, status='closed') }}">Done {{ counts.get('closed', 0) }}</a>
+  </div>
+  {% for i in issues %}
+  <div class="card issue">
+    <div class="row between">
+      <span><a href="{{ url_for('issue_view', pid=g.project.id, iid=i.id) }}"><strong>{{ i.title }}</strong></a>{% if i.status=='doing' %} <span class="badge open">Doing</span>{% endif %}</span>
+      <div class="row">
+        <form method="post" action="{{ url_for('issue_toggle', pid=g.project.id, iid=i.id) }}">{{ csrf() }}<button class="btn small-btn">{{ 'Mark done' if i.status=='open' else 'Reopen' }}</button></form>
+        {% if i.user_id == me.id or g.role == 'owner' %}
+        <form method="post" action="{{ url_for('issue_delete', pid=g.project.id, iid=i.id) }}" onsubmit="return confirm('Delete this task?')">{{ csrf() }}<button class="btn small-btn danger">Delete</button></form>
+        {% endif %}
+      </div>
+    </div>
+    {% if i.body %}<div class="md">{{ i.body|md }}</div>{% endif %}
+    <p class="small muted">by {{ i.author }} · {{ i.created }}{% if i.assignee %} · assigned to <b>{{ i.assignee }}</b>{% endif %}</p>
+  </div>
+  {% else %}<div class="empty">{{ 'Nothing open. Add the next thing to build.' if status=='open' else 'Nothing finished yet.' }}</div>{% endfor %}
+</section>
+<aside>
+  <h2>New task</h2>
+  <form method="post" class="stack card">
+    {{ csrf() }}
+    <label>Title <input name="title" required maxlength="150"></label>
+    <label>Details (Markdown works) <textarea name="body" rows="4"></textarea></label>
+    <label>Assign to
+      <select name="assignee"><option value="">Nobody yet</option>
+      {% for m in members %}<option value="{{ m.id }}">{{ m.username }}</option>{% endfor %}</select>
+    </label>
+    <button class="btn primary">Add task</button>
+  </form>
+</aside>
+</div>
+{% endblock %}

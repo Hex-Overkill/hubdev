@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Showcase</h1>
+<ul>{% for r in rows %}<li><a href="/showcase/{{ r.id }}">{{ r.name }}</a> by <a href="/u/{{ r.username }}">{{ r.username }}</a>, {{ r.likes }} likes</li>
+{% else %}<li>Nothing published yet. Publish one of your projects below.</li>{% endfor %}</ul>
+<h2>Your projects</h2>
+<p>Publishing lets every signed-in user run the app and read its files. Remove passwords and keys first.</p>
+{% for p in mine %}<form method="post" action="/showcase/toggle/{{ p.id }}">{{ csrf() }}{{ p.name }}
+<button>{{ 'Unpublish' if p.live else 'Publish' }}</button></form>{% else %}<p>You have no projects yet.</p>{% endfor %}
+{% endblock %}

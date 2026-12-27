@@ -1,0 +1,100 @@
+{% extends "project_base.html" %}
+{% block content %}
+<div class="feed-col">
+<form method="post" action="{{ url_for('post_new', pid=g.project.id) }}" enctype="multipart/form-data" class="card composer" id="composer">
+  {{ csrf() }}
+  <div class="row top-row">
+    <span class="avatar" style="--h: {{ me.username|hue }}" aria-hidden="true">{{ me.username[0]|upper }}</span>
+    <textarea name="body" id="pbody" rows="3" maxlength="5000" placeholder="Share an update, a screenshot, a question… (Markdown works)"></textarea>
+  </div>
+  <div id="thumbs" class="thumbs"></div>
+  <div class="row between">
+    <label class="btn small-btn">📷 Add photos
+      <input type="file" id="photos" name="photos" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+    </label>
+    <span class="small muted" id="pnote">Up to 6 photos · PNG, JPG, GIF or WebP · 15 MB each</span>
+    <button class="btn primary">Post</button>
+  </div>
+</form>
+
+{% for p in posts %}
+<article class="card post" id="post-{{ p.id }}">
+  <header class="post-head">
+    <span class="avatar" style="--h: {{ p.username|hue }}" aria-hidden="true">{{ p.username[0]|upper }}</span>
+    <div><strong>{{ p.username }}</strong><div class="small muted">{{ p.created }} UTC</div></div>
+    {% if p.user_id == me.id or g.role == 'owner' %}
+    <form method="post" action="{{ url_for('post_delete', pid=g.project.id, post_id=p.id) }}" class="push" onsubmit="return confirm('Delete this post and its comments?')">{{ csrf() }}<button class="link small">delete</button></form>
+    {% endif %}
+  </header>
+  {% if p.body %}<div class="md post-body">{{ p.body|md }}</div>{% endif %}
+  {% set imgs = media.get(p.id, []) %}
+  {% if imgs %}
+  <div class="media {{ 'single' if imgs|length == 1 else 'multi' }}">
+    {% for m in imgs %}
+    <a href="{{ url_for('post_media', pid=g.project.id, mid=m.id) }}" target="_blank" rel="noopener">
+      <img src="{{ url_for('post_media', pid=g.project.id, mid=m.id) }}" alt="{{ m.name }}" loading="lazy">
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="post-comments">
+    {% set cs = comments.get(p.id, []) %}
+    <div class="small muted ccount">{{ cs|length }} comment{{ '' if cs|length == 1 else 's' }}</div>
+    {% for c in cs %}
+    <div class="pc">
+      <span class="avatar sm" style="--h: {{ c.username|hue }}" aria-hidden="true">{{ c.username[0]|upper }}</span>
+      <div class="pc-body">
+        <div><b>{{ c.username }}</b> <span class="small muted">{{ c.created }}</span>
+          {% if c.user_id == me.id or g.role == 'owner' %}
+          <form method="post" action="{{ url_for('comment_delete', pid=g.project.id, cid=c.id) }}" class="inline">{{ csrf() }}<button class="link small">delete</button></form>{% endif %}
+        </div>
+        <div class="md">{{ c.body|md }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    <form method="post" action="{{ url_for('comment_add', pid=g.project.id) }}" class="row cform">
+      {{ csrf() }}<input type="hidden" name="kind" value="post"><input type="hidden" name="target" value="{{ p.id }}">
+      <textarea name="body" rows="1" required maxlength="3000" placeholder="Write a comment…" aria-label="Comment on {{ p.username }}'s post"></textarea>
+      <button class="btn small-btn">Comment</button>
+    </form>
+  </div>
+</article>
+{% else %}
+<div class="empty">No posts yet. Share the first update or photo with your team.</div>
+{% endfor %}
+
+{% if more %}<p class="center"><a class="btn" href="{{ url_for('posts', pid=g.project.id, before=next_before) }}">Older posts</a></p>{% endif %}
+</div>
+
+<script>
+(function(){
+  const input = document.getElementById('photos'), thumbs = document.getElementById('thumbs');
+  const note = document.getElementById('pnote'), body = document.getElementById('pbody');
+  const MAX = 6; let files = [];
+  function sync(){
+    const dt = new DataTransfer(); files.forEach(f => dt.items.add(f)); input.files = dt.files;
+    thumbs.replaceChildren();
+    files.forEach((f, i) => {
+      const w = document.createElement('div'); w.className = 'thumb';
+      const img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = f.name;
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + f.name);
+      x.onclick = () => { files.splice(i, 1); sync(); };
+      w.append(img, x); thumbs.append(w);
+    });
+    note.textContent = files.length ? files.length + ' of ' + MAX + ' photos selected' : 'Up to 6 photos · PNG, JPG, GIF or WebP · 15 MB each';
+  }
+  function add(list){
+    for (const f of list) { if (!f.type.startsWith('image/')) continue; if (files.length >= MAX) { alert('Up to ' + MAX + ' photos per post.'); break; } files.push(f); }
+    sync();
+  }
+  input.addEventListener('change', () => add([...input.files]));
+  body.addEventListener('paste', e => { const imgs = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (imgs.length) { e.preventDefault(); add(imgs); } });
+  const c = document.getElementById('composer');
+  c.addEventListener('dragover', e => { e.preventDefault(); c.classList.add('over'); });
+  c.addEventListener('dragleave', () => c.classList.remove('over'));
+  c.addEventListener('drop', e => { e.preventDefault(); c.classList.remove('over'); add([...e.dataTransfer.files]); });
+  body.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) c.requestSubmit(); });
+})();
+</script>
+{% endblock %}

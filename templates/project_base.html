@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ g.project.name }} · DevHub{% endblock %}
+{% block body %}
+<div class="phead">
+  <div>
+    <h1><a href="{{ url_for('dashboard') }}" class="muted">Projects</a> / {{ g.project.name }}</h1>
+    {% if g.project.description %}<p class="muted">{{ g.project.description }}</p>{% endif %}
+  </div>
+  <form method="get" action="{{ url_for('search', pid=g.project.id) }}" class="searchbox" role="search">
+    <input id="q" type="search" name="q" value="{{ term or '' }}" placeholder="Search this project  ( / )" minlength="2" maxlength="100" aria-label="Search this project">
+  </form>
+</div>
+<nav class="tabs">
+  <a href="{{ url_for('project', pid=g.project.id) }}" class="{{ 'on' if tab=='files' }}">Files</a>
+  <a href="{{ url_for('board', pid=g.project.id) }}" class="{{ 'on' if tab=='board' }}">Board</a>
+  <a href="{{ url_for('issues', pid=g.project.id) }}" class="{{ 'on' if tab=='issues' }}">Tasks{% if unread('issues') %} <span class="dot">{{ unread('issues') }}</span>{% endif %}</a>
+  <a href="{{ url_for('posts', pid=g.project.id) }}" class="{{ 'on' if tab=='posts' }}">Posts{% if unread('posts') %} <span class="dot">{{ unread('posts') }}</span>{% endif %}</a>
+  <a href="{{ url_for('ideas', pid=g.project.id) }}" class="{{ 'on' if tab=='ideas' }}">Ideas wall{% if unread('ideas') %} <span class="dot">{{ unread('ideas') }}</span>{% endif %}</a>
+  <a href="{{ url_for('members', pid=g.project.id) }}" class="{{ 'on' if tab=='members' }}">Members</a>
+</nav>
+{% block content %}{% endblock %}
+{% endblock %}

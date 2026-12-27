@@ -1,0 +1,29 @@
+{% extends "project_base.html" %}
+{% block content %}
+{% if term|length < 2 %}
+  <div class="empty">Type at least two characters in the search box. It looks through file names, file contents, tasks, ideas, posts and comments.</div>
+{% elif total == 0 %}
+  <div class="empty">Nothing matches “{{ term }}”. Try a shorter word, or check the spelling.</div>
+{% else %}
+  <p class="muted">{{ total }} result{{ '' if total==1 else 's' }} for <strong>“{{ term }}”</strong></p>
+  {% if res.files %}<h2>File names</h2>
+    {% for f in res.files %}<div class="card hit"><a class="mono" href="{{ url_for('file_view', pid=g.project.id, fid=f.id) }}">{{ f.path }}</a></div>{% endfor %}{% endif %}
+  {% if res.content %}<h2>Inside files</h2>
+    {% for c in res.content %}<div class="card hit">
+      <a class="mono" href="{{ url_for('file_view', pid=g.project.id, fid=c.id) }}">{{ c.path }}</a> <span class="small muted">{{ c.total }} match{{ '' if c.total==1 else 'es' }}</span>
+      {% for n, line in c.hits %}<div class="hitline"><span class="ln">{{ n }}</span><code>{{ line }}</code></div>{% endfor %}
+    </div>{% endfor %}{% endif %}
+  {% if res.tasks %}<h2>Tasks</h2>
+    {% for t in res.tasks %}<div class="card hit"><a href="{{ url_for('issue_view', pid=g.project.id, iid=t.id) }}">{{ t.title }}</a> <span class="badge">{{ {'open':'To do','doing':'Doing','closed':'Done'}[t.status] }}</span>
+      {% if t.text %}<div class="small muted">{{ t.text }}</div>{% endif %}</div>{% endfor %}{% endif %}
+  {% if res.ideas %}<h2>Ideas</h2>
+    {% for i in res.ideas %}<div class="card hit"><a href="{{ url_for('ideas', pid=g.project.id) }}#idea-{{ i.id }}">{{ i.title }}</a>
+      {% if i.text %}<div class="small muted">{{ i.text }}</div>{% endif %}</div>{% endfor %}{% endif %}
+  {% if res.comments %}<h2>Comments</h2>
+    {% for c in res.comments %}<div class="card hit"><span class="small muted">{{ c.user }} on
+      {% if c.kind=='issue' %}<a href="{{ url_for('issue_view', pid=g.project.id, iid=c.target) }}">a task</a>{% elif c.kind=='post' %}<a href="{{ url_for('posts', pid=g.project.id) }}#post-{{ c.target }}">a post</a>{% else %}<a href="{{ url_for('file_view', pid=g.project.id, fid=c.target) }}">a file</a>{% endif %}</span>
+      <div>{{ c.text }}</div></div>{% endfor %}{% endif %}
+  {% if res.posts %}<h2>Posts</h2>
+    {% for p in res.posts %}<div class="card hit"><span class="small muted"><a href="{{ url_for('posts', pid=g.project.id) }}#post-{{ p.id }}">{{ p.user }}</a> · {{ p.created }}</span><div>{{ p.text }}</div></div>{% endfor %}{% endif %}
+{% endif %}
+{% endblock %}

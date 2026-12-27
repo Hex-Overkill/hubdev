@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Reports</h1>
+{% for r in rows %}
+<form method="post" class="card row between">{{ csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
+  <div>{% if r.kind == 'profile' %}Profile of <a href="/u/{{ r.target }}">{{ r.target }}</a>{% elif r.kind == 'help' %}<a href="/help/{{ r.target }}">Help question</a>{% else %}Team post: {{ r.need or 'already closed' }}{% endif %}
+    <div class="small muted">Reported by {{ r.username }}, {{ r.at }}</div></div>
+  <div class="row"><button class="btn small-btn danger" name="action" value="remove">Remove it</button><button class="btn small-btn" name="action" value="dismiss">Dismiss</button></div>
+</form>
+{% else %}<div class="empty">No open reports.</div>{% endfor %}
+{% endblock %}

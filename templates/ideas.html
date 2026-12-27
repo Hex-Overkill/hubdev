@@ -1,0 +1,36 @@
+{% extends "project_base.html" %}
+{% block content %}
+<form method="post" class="card stack idea-form">
+  {{ csrf() }}
+  <div class="two">
+    <label>Idea <input name="title" required maxlength="120" placeholder="A plugin system? Rewrite in Rust? ..."></label>
+    <label>Colour
+      <select name="color">{% for c in NOTE_COLORS %}<option value="{{ c }}">{{ c|capitalize }}</option>{% endfor %}</select>
+    </label>
+  </div>
+  <label>Details <textarea name="body" rows="3" placeholder="Sketch it out. Rough is fine."></textarea></label>
+  <div><button class="btn primary">Pin to wall</button></div>
+</form>
+<div class="seg">
+  <a class="{{ 'on' if sort=='new' }}" href="{{ url_for('ideas', pid=g.project.id) }}">Newest</a>
+  <a class="{{ 'on' if sort=='top' }}" href="{{ url_for('ideas', pid=g.project.id, sort='top') }}">Most voted</a>
+</div>
+<div class="wall">
+  {% for i in ideas %}
+  <article class="note {{ i.color }}" id="idea-{{ i.id }}" style="--tilt: {{ ((i.id * 37) % 7 - 3) * 0.5 }}deg">
+    <h3>{{ i.title }}</h3>
+    {% if i.body %}<div class="md wrapped-md">{{ i.body|md }}</div>{% endif %}
+    <footer>
+      <span>{{ i.username }}</span>
+      <span class="row">
+        <form method="post" action="{{ url_for('idea_vote', pid=g.project.id, iid=i.id, sort=sort) }}">{{ csrf() }}<button class="vote {{ 'on' if i.voted }}" title="Vote">▲ {{ i.votes }}</button></form>
+        <form method="post" action="{{ url_for('idea_to_task', pid=g.project.id, iid=i.id) }}">{{ csrf() }}<button class="vote" title="Turn into a task">+ task</button></form>
+        {% if i.user_id == me.id or g.role == 'owner' %}
+        <form method="post" action="{{ url_for('idea_delete', pid=g.project.id, iid=i.id) }}" onsubmit="return confirm('Remove this note?')">{{ csrf() }}<button class="vote" title="Remove">✕</button></form>
+        {% endif %}
+      </span>
+    </footer>
+  </article>
+  {% else %}<div class="empty">The wall is blank. Pin the first idea.</div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "project_base.html" %}
+{% block content %}
+<div class="row between">
+  <div class="crumbs"><a href="{{ url_for('issues', pid=g.project.id, status=i.status) }}">← Tasks</a></div>
+  <form method="post" action="{{ url_for('issue_move', pid=g.project.id, iid=i.id) }}" class="row">
+    {{ csrf() }}<input type="hidden" name="next" value="issue">
+    <select name="status" aria-label="Status" style="width:auto;margin:0">
+      {% for k, l in [('open','To do'),('doing','Doing'),('closed','Done')] %}<option value="{{ k }}" {{ 'selected' if i.status==k }}>{{ l }}</option>{% endfor %}
+    </select>
+    <button class="btn">Move</button>
+  </form>
+</div>
+<h1>{{ i.title }} <span class="badge {{ i.status }}">{{ {'open':'To do','doing':'Doing','closed':'Done'}[i.status] }}</span></h1>
+<p class="small muted">by {{ i.author }} · {{ i.created }}{% if i.assignee %} · assigned to <b>{{ i.assignee }}</b>{% endif %}</p>
+{% if i.body %}<div class="card md">{{ i.body|md }}</div>{% endif %}
+<h2 id="comments">Comments ({{ comments|length }})</h2>
+{% for c in comments %}
+<div class="card comment">
+  <div class="row between"><span><b>{{ c.username }}</b> <span class="small muted">{{ c.created }}</span></span>
+  {% if c.user_id == me.id or g.role == 'owner' %}<form method="post" action="{{ url_for('comment_delete', pid=g.project.id, cid=c.id) }}">{{ csrf() }}<button class="link small">delete</button></form>{% endif %}</div>
+  <div class="md">{{ c.body|md }}</div>
+</div>
+{% else %}<div class="empty">No comments yet.</div>{% endfor %}
+<form method="post" action="{{ url_for('comment_add', pid=g.project.id) }}" class="stack">
+  {{ csrf() }}<input type="hidden" name="kind" value="issue"><input type="hidden" name="target" value="{{ i.id }}">
+  <textarea name="body" rows="3" required placeholder="Leave a comment (Markdown works)"></textarea>
+  <div><button class="btn primary">Comment</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Teams · DevHub{% endblock %}
+{% block body %}
+<h1>Teams</h1>
+<h2>Your teams</h2>
+{% for c in rows %}<a class="card" href="/classes/{{ c.id }}"><strong>{{ c.name }}</strong> <span class="small muted">{{ 'Public' if c.public else 'Private' }}{% if c.teacher_id == me.id %}, created by you{% endif %}</span></a>
+{% else %}<p class="muted">You're not in a team yet.</p>{% endfor %}
+<h2>Public teams</h2>
+{% for c in open_teams %}<form method="post" class="card row between">{{ csrf() }}<span><strong>{{ c.name }}</strong> <span class="small muted">by {{ c.username }}</span></span><button class="btn" name="join" value="{{ c.id }}">Join</button></form>
+{% else %}<p class="muted">No public teams to join right now.</p>{% endfor %}
+<h2>Join a private team</h2>
+<form method="post" class="row">{{ csrf() }}<input name="code" placeholder="Invite code" aria-label="Invite code" required> <button class="btn">Join team</button></form>
+<h2>Create a team</h2>
+<form method="post" class="card stack">{{ csrf() }}<label>Team name <input name="name" maxlength="60" required></label>
+<label>Who can join <select name="kind"><option value="private">Private: needs your invite code</option><option value="public">Public: anyone can join</option></select></label>
+<button class="btn primary">Create team</button></form>
+{% endblock %}

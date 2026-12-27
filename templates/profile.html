@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ u.username }} · DevHub{% endblock %}
+{% block body %}
+{% set mine = u.id == me.id %}
+<div class="phead">
+  {% if about and about.avatar %}<img class="pface" src="{{ url_for('avatar', name=about.avatar) }}" alt="Picture of {{ u.username }}">
+  {% else %}<span class="pface avatar" style="--h:{{ (u.id * 67) % 360 }}" aria-hidden="true">{{ u.username[0]|upper }}</span>{% endif %}
+  <div>
+    <h1>{{ (about and about.name) or u.username }}</h1>
+    <p class="muted">@{{ u.username }}{% if about and about.location %}, {{ about.location }}{% endif %}. Joined {{ u.created[:10] }}.</p>
+    <p>{{ level }}, {{ total }} XP, {{ solved }} challenges solved</p>
+    {% if mine and me.phone %}<p>Mobile: {{ me.phone }} <span class="small muted">(not shown to other members)</span></p>{% endif %}
+    {% if not mine %}<form method="post" action="{{ url_for('follow', name=u.username) }}">{{ csrf() }}<button class="btn {{ '' if followed else 'primary' }}">{{ 'Unfollow' if followed else 'Follow' }}</button></form>{% endif %}
+  </div>
+</div>
+
+{% if about and (about.bio or about.skills or about.learning or about.link) %}<div class="card">
+  {% if about.bio %}<p class="wrapped">{{ about.bio }}</p>{% endif %}
+  {% if about.skills %}<p>Can do: {{ about.skills }}</p>{% endif %}
+  {% if about.learning %}<p>Wants to learn: {{ about.learning }}</p>{% endif %}
+  {% if about.link %}<p><a href="{{ about.link }}" target="_blank" rel="noopener nofollow">{{ about.link }}</a></p>{% endif %}
+</div>{% elif mine %}<p class="muted">Add a picture and a few lines about yourself below.</p>{% endif %}
+{% if about and not mine %}<form method="post" action="/report" onsubmit="return confirm('Report this profile to a teacher?')">{{ csrf() }}<input type="hidden" name="kind" value="profile"><input type="hidden" name="target" value="{{ u.username }}"><button class="link small">Report</button></form>{% endif %}
+
+{% if mine %}<details class="card"><summary>Edit profile</summary>
+  <form class="pform" method="post" action="{{ url_for('edit_profile') }}" enctype="multipart/form-data">{{ csrf() }}
+    <label>Profile picture (up to 3 MB)<input type="file" name="avatar" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+    <label>Mobile number<input type="tel" name="phone" maxlength="20" value="{{ me.phone or '' }}"></label>
+    {% for key, text, max in [('name','Display name',60),('location','Location',60),('skills','Can do',150),('learning','Wants to learn',150),('link','Link',200)] %}
+    <label>{{ text }}<input name="{{ key }}" maxlength="{{ max }}" value="{{ (about[key] if about else '') or '' }}"></label>{% endfor %}
+    <label>About me<textarea name="bio" maxlength="300" rows="4">{{ (about.bio if about else '') or '' }}</textarea></label>
+    <button class="btn primary">Save profile</button>
+  </form>
+</details>{% endif %}
+
+<h2>Badges</h2>
+<ul class="badges">{% for icon, title, how, got in awards %}{% if got or mine %}
+  <li class="card{{ '' if got else ' locked' }}"><span aria-hidden="true">{{ icon }}</span><strong>{{ title }}</strong><small>{{ 'Earned' if got else how }}</small></li>
+{% endif %}{% else %}<li>No badges yet.</li>{% endfor %}</ul>
+
+<h2>Projects</h2>
+{% for p in projects %}
+  <a class="card proj" href="{{ '/p/%d/'|format(p.id) if p.shared else '/showcase/%d'|format(p.id) }}">
+    <strong>{{ p.name }}</strong>
+    <p class="muted">{{ p.description or 'No description yet.' }}</p>
+    <small>{{ 'Owner' if p.owner_id == u.id else 'Member' }}{% if p.published %}, published{% endif %}</small>
+  </a>
+{% else %}<p class="muted">{{ 'Start a project from your dashboard and it will appear here.' if mine else 'No projects to show.' }}</p>{% endfor %}
+{% endblock %}

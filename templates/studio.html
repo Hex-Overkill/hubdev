@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+<style>
+.wrap{max-width:none;padding:0;margin:0}.keys{display:none}
+#ide{display:grid;grid-template:auto minmax(0,1fr) 250px 24px/200px minmax(0,3fr) minmax(0,2fr);height:calc(100vh - 70px);min-height:560px;background:var(--bg);color:var(--text);font-size:14px}
+#bar{grid-column:1/-1;align-items:center;display:flex;flex-wrap:wrap;gap:8px;padding:6px;background:var(--panel)}
+#ide button,#ide input{font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:3px 8px}
+#bar form{display:flex;flex-direction:row;gap:8px;margin-bottom:0}#ide #bar input{width:200px;margin:0}
+#side{grid-row:2/4;background:var(--panel);overflow:auto}#side button{display:block;width:100%;text-align:left;border:0;background:none;white-space:nowrap}
+#ide #side button.on,#ide #tabs button.on{background:color-mix(in srgb,var(--accent) 32%,transparent)}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}#tabs{display:flex;overflow-x:auto;background:var(--panel);min-height:30px}#ed{flex:1;min-height:0}
+#pv,#tw{display:flex;flex-direction:column;min-width:0;min-height:0}
+#pv{grid-column:3;grid-row:2/4}#view{flex:1;width:100%;border:0;background:#fff}
+#tw{grid-column:2;grid-row:3;border-top:1px solid var(--line)}#term{flex:1;overflow:hidden;background:var(--bg);padding:4px}
+#pv header,#tw header{display:flex;justify-content:space-between;align-items:center;padding:2px 8px;background:var(--panel)}
+#log{margin:0;height:35%;overflow:auto;background:var(--bg);color:var(--text);padding:8px;white-space:pre-wrap}#log[hidden]{display:none}
+#ide.noview #pv,#ide.noterm #tw{display:none}
+#ide.noview #main,#ide.noview #tw{grid-column:2/-1}
+#ide.noterm #main{grid-row:2/4}
+#status{grid-column:1/-1;background:var(--panel2);color:var(--muted);padding:2px 8px}
+#dlg{width:min(420px,92vw);padding:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;box-shadow:0 20px 50px #0009}
+#dlg::backdrop{background:#000a}
+#dlg form{padding:20px}#dlg h2{margin:0 0 6px;font:600 1.05rem var(--sans)}#dlg p{margin:0;color:var(--muted);overflow-wrap:anywhere}
+#dlg input{margin-top:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px}
+#dlg menu{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 0;padding:0}
+#dlg button{font:inherit;padding:6px 14px;border-radius:4px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer}
+#dlg button.go{background:#0e639c;border-color:#0e639c;color:#fff}
+@media(max-width:800px){ #ide{grid-template:auto 360px 250px 320px auto/110px minmax(0,1fr);height:auto}#pv{grid-column:1/-1;grid-row:4}#ide.noview #main,#ide.noview #tw{grid-column:2}}
+/* match the rest of DevHub */
+#ide button,#ide select,#ide input{border-radius:99px;border:1px solid var(--line);cursor:pointer}
+#ide input{cursor:text}
+#ide #bar button:hover{border-color:var(--accent)}
+#ide #run{background:linear-gradient(110deg,#6a2cf0,#9b35f5);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 0 14px #8b3cf566}
+#ide #bar a{color:var(--accent)!important;font:800 1.05rem var(--display)}
+#bar{border-bottom:1px solid var(--line)}
+#side{border-right:1px solid var(--line);padding:6px}#ide #side button{border-radius:8px}
+#ide #tabs button{border:0;border-radius:10px 10px 0 0}
+#pv{border-left:1px solid var(--line)}
+#dlg{border-radius:14px}#dlg button,#dlg input{border-radius:99px}
+#dlg button.go{background:linear-gradient(110deg,#6a2cf0,#9b35f5);border-color:transparent;color:#fff}
+#ide button[hidden]{display:none}
+</style>
+{% endblock %}
+{% block body %}
+<div id="ide" class="noterm noview">
+  <div id="bar">
+    <a href="{{ url_for('project', pid=g.project.id) }}" style="color:#9cf">{{ g.project.name }}</a>
+    <button id="new">New file</button><button id="save">Save</button><button id="ren">Rename</button><button id="del">Delete</button>
+    <button id="pull"{{ " hidden" if problem }}>Sync from terminal</button><button id="run">▶ Run</button><button id="serve"{{ " hidden" if problem }}>Serve (Flask)</button><button id="tbtn"{{ " hidden" if problem }}>&gt;_ Terminal</button>
+    <form method="post" action="{{ url_for('project_new') }}" style="margin-left:auto">{{ csrf() }}<input type="hidden" name="studio" value="1">
+      <input name="name" placeholder="New project name" required>
+      <select name="template" aria-label="Starter template"><option value="">Blank</option>{% for k, s in starters.items() %}<option value="{{ k }}">{{ s[0] }}</option>{% endfor %}</select> <button>Create project</button></form>
+  </div>
+  <nav id="side" aria-label="Files"></nav>
+  <div id="main"><div id="tabs"></div><div id="ed"></div></div>
+  <section id="pv"><header>Preview <button data-close="noview" aria-label="Close preview">✕</button></header>
+    <iframe id="view" title="Preview" sandbox="allow-scripts allow-forms allow-modals"></iframe><pre id="log" aria-label="Server log" hidden></pre></section>
+  <section id="tw"><header>Terminal <button data-close="noterm" aria-label="Close terminal">✕</button></header><div id="term"></div></section>
+  <div id="status" role="status">Create a file or pick one on the left.</div>
+</div>
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form method="dialog">
+    <h2 id="dlg-title"></h2><p id="dlg-text"></p>
+    <input id="dlg-input" aria-labelledby="dlg-text" autocomplete="off">
+    <menu><button id="dlg-ok" class="go" value="ok"></button><button id="dlg-no" value="no" formnovalidate></button></menu>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+<script>
+(() => {
+  const el = id => document.getElementById(id), url = "/p/{{ g.project.id }}/studio/", CDN = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/";
+  let files = {{ files|tojson }}, current = null, editor, term;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const light = () => document.documentElement.dataset.theme === "light";
+  const termTheme = () => ({background: css("--bg"), foreground: css("--text"), cursor: css("--accent"), selectionBackground: css("--line")});
+  function paint() {
+    if (window.monaco) {
+      monaco.editor.defineTheme("devhub", {base: light() ? "vs" : "vs-dark", inherit: true, rules: [], colors: {
+        "editor.background": light() ? "#ffffff" : "#0a0620", "editorCursor.foreground": light() ? "#6b2fe8" : "#9d6bff"}});
+      monaco.editor.setTheme("devhub");
+    }
+    if (term) term.options.theme = termTheme();
+  }
+  window.syncHl = paint;
+  const open = new Map(), say = t => el("status").textContent = t;
+
+  let started = false;
+  function startTerm() {
+    started = true;
+  const cols = Math.max(20, Math.floor((el("term").clientWidth - 20) / 9));
+    term = new Terminal({cols, rows: 14, fontSize: 14, cursorBlink: true, theme: termTheme()});
+    term.open(el("term"));
+    const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + url + "term?cols=" + cols);
+    ws.binaryType = "arraybuffer";
+    ws.onmessage = e => term.write(typeof e.data === "string" ? e.data : new Uint8Array(e.data));
+    ws.onclose = () => term.write("\r\n" + ({{ problem|tojson }} || "[Terminal closed. Reload to reconnect.]"));
+    term.onData(d => ws.readyState === 1 && ws.send(d));
+  }
+  const toggle = (cls, hide) => { el("ide").classList.toggle(cls, hide); if (!el("ide").classList.contains("noterm") && !started) startTerm(); };
+  el("tbtn").onclick = () => toggle("noterm", !el("ide").classList.contains("noterm"));
+  document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => toggle(b.dataset.close, true));
+
+  async function call(path, body, post = !!body) {
+    const r = await fetch(url + path, {method: post ? "POST" : "GET", body: body && JSON.stringify(body),
+      headers: {"Content-Type": "application/json", "X-CSRF": {{ session.csrf|tojson }}}});
+    if (!r.ok) { say("Request failed (" + r.status + ")"); throw new Error(r.status); }
+    return r.json();
+  }
+  const button = (label, on, click) => { const b = document.createElement("button"); b.textContent = label; b.className = on ? "on" : ""; b.onclick = click; return b; };
+  const dirty = p => open.get(p).getAlternativeVersionId() !== open.get(p).saved;
+  function draw() {
+    el("side").replaceChildren(...[...files].sort().map(p => button(p, p === current, () => show(p))));
+    el("tabs").replaceChildren(...[...open.keys()].flatMap(p => [
+      button((dirty(p) ? "● " : "") + p.split("/").pop(), p === current, () => show(p)),
+      button("×", p === current, () => close(p))]));
+  }
+  // In-page replacement for confirm() and prompt(). Resolves with the pressed button's value, "" on Escape.
+  function dialog(title, text, ok, no = "Cancel", value = null) {
+    const d = el("dlg"), input = el("dlg-input");
+    el("dlg-title").textContent = title; el("dlg-text").textContent = text;
+    el("dlg-ok").textContent = ok; el("dlg-no").textContent = no;
+    input.hidden = value === null; input.value = value || "";
+    d.returnValue = ""; d.showModal();
+    (value === null ? el("dlg-ok") : input).focus();
+    return new Promise(done => d.addEventListener("close", () => done(d.returnValue), {once: true}));
+  }
+  const key = p => "draft:{{ g.user.id }}:{{ g.project.id }}:" + p;
+  const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+  const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  async function add(path, text) {
+    const uri = monaco.Uri.file("/" + path);
+    const m = monaco.editor.getModel(uri) || monaco.editor.createModel(text, undefined, uri);
+    m.saved = m.getAlternativeVersionId();
+    open.set(path, m);
+    const draft = read(key(path));
+    m.onDidChangeContent(() => { store(key(path), m.getAlternativeVersionId() === m.saved ? null : m.getValue()); draw(); });
+    if (draft !== null && draft !== text) {
+      // Escape restores too, so a draft is only thrown away on purpose
+      const answer = await dialog("Restore unsaved changes?", path + " has edits that were not saved last time.", "Restore changes", "Discard them");
+      if (answer === "no") store(key(path), null);
+      else m.setValue(draft);
+    }
+  }
+  async function show(p) {
+    if (!open.has(p)) await add(p, (await call("file?path=" + encodeURIComponent(p))).text);
+    current = p; editor.setModel(open.get(p)); editor.focus(); draw(); say(p);
+  }
+  async function close(p, force) {
+    if (!force && dirty(p) && await dialog("Close without saving?", "Your changes to " + p + " will be lost.", "Discard changes") !== "ok") return;
+    store(key(p), null); open.get(p).dispose(); open.delete(p);
+    if (current === p) { current = [...open.keys()].pop() || null; editor.setModel(current && open.get(current)); }
+    draw();
+  }
+  async function write(path, text) {
+    await call("file", {path, text});
+    if (!files.includes(path)) files.push(path);
+  }
+  async function save() {
+    if (!current) return;
+    const p = current, m = open.get(p), v = m.getAlternativeVersionId();
+    await write(p, m.getValue()); m.saved = v; if (m.getAlternativeVersionId() === v) store(key(p), null); draw(); say("Saved " + p);
+  }
+  const ask = async (title, label, ok, value = "") => {
+    if (await dialog(title, label, ok, "Cancel", value) !== "ok") return null;
+    const p = el("dlg-input").value.trim();
+    if (!p) return null;
+    if (!/^[\w\- ]+[\w.\- ]*(\/[\w\- ]+[\w.\- ]*)*$/.test(p) || files.includes(p)) { say("Use a new name with letters, numbers, . _ - or /"); return null; }
+    return p;
+  };
+  async function remove(p) {
+    await call("delete", {path: p});
+    files = files.filter(f => f !== p);
+    if (open.has(p)) close(p, true);
+    draw();
+  }
+  el("new").onclick = async () => { const p = await ask("New file", "File name, for example static/style.css", "Create file"); if (p) { await write(p, ""); await show(p); } };
+  el("save").onclick = save;
+  const preview = () => (toggle("noview", false), el("view").src = "/p/{{ g.project.id }}/run?bare=1&t=" + Date.now());
+  let poll;
+  const hideLog = () => { clearInterval(poll); el("log").hidden = true; };
+  async function showLog() {
+    const text = (await call("serve/log")).log || "Server output appears here.", box = el("log");
+    if (box.textContent !== text) { box.textContent = text; box.scrollTop = box.scrollHeight; }
+  }
+  el("serve").onclick = async () => {
+    hideLog();
+    for (const p of [...open.keys()].filter(dirty)) { await show(p); await save(); }
+    say("Starting your app...");
+    const r = await call("serve", null, true);
+    el("log").hidden = false; toggle("noview", false); showLog();
+    if (r.error) { el("view").src = "about:blank"; return say("The app did not start. See the server log."); }
+    poll = setInterval(showLog, 2000);
+    toggle("noview", false); el("view").src = r.url; say("Serving from your container");
+  };
+  el("run").onclick = async () => { hideLog(); for (const p of [...open.keys()].filter(dirty)) { await show(p); await save(); } preview(); };
+  el("ren").onclick = async () => {
+    const old = current, p = old && await ask("Rename file", "New name for " + old, "Rename", old);
+    if (!p) return;
+    const text = open.get(old).getValue();
+    await write(p, text); await remove(old); await show(p);
+  };
+  el("del").onclick = async () => { const p = current; if (p && await dialog("Delete file?", p + " and its history will be permanently deleted.", "Delete file") === "ok") await remove(p); };
+  el("pull").onclick = async () => {
+    if ([...open.keys()].some(dirty)) return say("Save your open files first.");
+    const r = await call("pull", null, true);
+    [...open.keys()].forEach(p => close(p, true));
+    files = r.files; draw(); say(r.count + " files synced from the terminal.");
+  };
+  addEventListener("beforeunload", e => { if ([...open.keys()].some(dirty)) e.preventDefault(); });
+
+  window.MonacoEnvironment = {getWorkerUrl: () => "data:text/javascript," + encodeURIComponent(
+    `self.MonacoEnvironment={baseUrl:"${CDN}"};importScripts("${CDN}vs/base/worker/workerMain.js");`)};
+  require.config({paths: {vs: CDN + "vs"}});
+  require(["vs/editor/editor.main"], () => {
+    editor = monaco.editor.create(el("ed"), {model: null, automaticLayout: true});
+    paint();
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, save);
+    draw();
+    const first = ["index.html", "app.py"].find(f => files.includes(f));
+    if (first) show(first);
+  });
+})();
+</script>
+{% endblock %}

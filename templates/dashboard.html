@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="cols">
+  <section>
+    <div class="welcome" style="--art:url('{{ url_for('static', filename='hero.jpg') }}')">
+      <h2>Welcome to DevHub, {{ me.username }}!</h2>
+      <p>Share your work, find classmates and build together.</p>
+      <a class="btn primary" href="/classes">Join a team</a>
+    </div>
+    <div class="card row composer-bar">
+      <a class="fake-input" href="/showcase">Share what you're working on…</a>
+      <a class="btn" href="/help">Ask for help</a>
+      <a class="btn primary" href="/showcase">Share a project</a>
+    </div>
+    {% for s in shared %}<a class="card" href="/showcase/{{ s.id }}"><strong>{{ s.name }}</strong> <span class="small muted">by {{ s.username }}</span>{% if s.description %}<p class="muted">{{ s.description }}</p>{% endif %}</a>{% endfor %}
+    <h1>Your projects</h1>
+    {% for p in projects %}
+    <a class="card proj" href="{{ url_for('project', pid=p.id) }}">
+      <div class="row">
+        <strong>{{ p.name }}{% if unread_by[p.id] %} <span class="dot">{{ unread_by[p.id] }} new</span>{% endif %}</strong>
+        <span class="badge">{{ 'Joint' if p.n_members > 1 else 'Solo' }}</span>
+      </div>
+      {% if p.description %}<p class="muted">{{ p.description }}</p>{% endif %}
+      <p class="small muted">{{ p.n_members }} member{{ '' if p.n_members==1 else 's' }} · {{ p.n_open }} open task{{ '' if p.n_open==1 else 's' }} · active {{ (p.last_active or p.created) }}</p>
+    </a>
+    {% else %}
+    <div class="empty">
+      <p>No projects yet. Start from a template, or use the New project form.</p>
+      <div class="row center-row">
+        {% for k, s in starters.items() %}
+        <form method="post" action="{{ url_for('project_new') }}">{{ csrf() }}<input type="hidden" name="template" value="{{ k }}"><input type="hidden" name="name" value="{{ s[0] }}"><button class="btn">{{ s[0] }}</button></form>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  <aside>
+    <h2>Your teams</h2>
+    <div class="card">{% for c in my_classes %}<p class="row between"><span>{{ c.name }}</span><a class="btn small-btn" href="/classes/{{ c.id }}">Open</a></p>{% else %}<p class="muted small">No teams yet. <a href="/classes">Find or create one</a>.</p>{% endfor %}</div>
+    <h2>New people</h2>
+    <div class="card row">{% for u in newcomers %}<a class="avatar" style="--h:{{ 240 + loop.index0 * 17 }}" href="/u/{{ u.username }}" title="{{ u.username }}" aria-label="{{ u.username }}">{{ u.username[0]|upper }}</a>{% else %}<span class="muted small">No one else yet.</span>{% endfor %}</div>
+    <h2>New project</h2>
+    <form method="post" action="{{ url_for('project_new') }}" class="stack card">
+      {{ csrf() }}
+      <label>Name <input name="name" required maxlength="80"></label>
+      <label>Description <textarea name="description" rows="3" maxlength="500"></textarea></label>
+      <button class="btn primary">Create project</button>
+    </form>
+    <h2>Recent activity</h2>
+    <ul class="feed">
+      {% for a in feed %}
+      <li><b>{{ a.username }}</b> {{ a.text }} <span class="muted small">in {{ a.pname }} · {{ a.created }}</span></li>
+      {% else %}<li class="muted">Nothing yet.</li>{% endfor %}
+    </ul>
+  </aside>
+</div>
+{% endblock %}

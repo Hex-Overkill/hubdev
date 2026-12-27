@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Admin · DevHub{% endblock %}
+{% block body %}
+<h1>Admin</h1>
+<p><a class="btn" href="/reports">Review reports</a></p>
+<div class="stats">
+  {% for label, n in stats.items() %}<div class="card"><strong>{{ n }}</strong><span class="muted small">{{ label }}</span></div>{% endfor %}
+</div>
+
+<div class="cols">
+<section>
+  <h2>Accounts</h2>
+  <input type="search" id="find" placeholder="Find an account" aria-label="Find an account">
+  <div id="accounts">
+  {% for u in users %}
+  <form method="post" class="card row between account" data-name="{{ u.username|lower }}" onsubmit="return confirm('Apply this to {{ u.username }}?')">
+    {{ csrf() }}<input type="hidden" name="user" value="{{ u.id }}">
+    <div><strong>{{ u.username }}</strong>
+      {% if u.teacher %}<span class="badge">Teacher</span>{% elif u.off %}<span class="badge">Suspended</span>{% endif %}
+      <div class="small muted">{{ u.n_projects }} project{{ '' if u.n_projects==1 else 's' }} · joined {{ u.created }}</div></div>
+    {% if not u.teacher %}<div class="row">
+      <button class="btn small-btn" name="action" value="reset">Reset password</button>
+      <button class="btn small-btn {{ '' if u.off else 'danger' }}" name="action" value="{{ 'restore' if u.off else 'suspend' }}">{{ 'Restore' if u.off else 'Suspend' }}</button>
+    </div>{% endif %}
+  </form>
+  {% endfor %}
+  </div>
+</section>
+
+<aside>
+  <h2>Announcement</h2>
+  <form method="post" class="card stack">{{ csrf() }}
+    <textarea name="text" rows="3" maxlength="300" aria-label="Announcement" placeholder="Shown to everyone who is signed in. Leave empty to clear.">{{ announcement }}</textarea>
+    <button class="btn primary" name="action" value="announce">Save announcement</button>
+  </form>
+
+  <h2>Invite code</h2>
+  <p class="card mono">{{ invite }}</p>
+
+  <h2>Data</h2>
+  <form method="post" class="card row">{{ csrf() }}
+    <input type="password" name="password" placeholder="Your password (for backup)" aria-label="Your password, needed for a backup" autocomplete="current-password">
+    <button class="btn" name="action" value="backup">Download backup</button>
+    <button class="btn" name="action" value="export">Export accounts (CSV)</button>
+  </form>
+
+  <h2>Showcase</h2>
+  {% for p in shown %}
+  <form method="post" class="card row between" onsubmit="return confirm('Remove this project from the showcase?')">{{ csrf() }}<input type="hidden" name="project" value="{{ p.id }}">
+    <a href="/showcase/{{ p.id }}">{{ p.name }}</a><span class="small muted">{{ p.username }}</span>
+    <button class="btn small-btn danger" name="action" value="unpublish">Remove</button>
+  </form>
+  {% else %}<p class="muted">Nothing is published.</p>{% endfor %}
+
+  <h2>Containers ({{ running|length }})</h2>
+  {% for n in running %}
+  <form method="post" class="card row between" onsubmit="return confirm('Stop this container? Unsynced terminal files will be lost.')">{{ csrf() }}<input type="hidden" name="box" value="{{ n }}">
+    <span class="mono">{{ n }}</span><button class="btn small-btn" name="action" value="stop">Stop</button>
+  </form>
+  {% endfor %}
+  {% if running %}
+  <form method="post" onsubmit="return confirm('Stop all containers? Unsynced terminal files will be lost.')">{{ csrf() }}<button class="btn danger" name="action" value="stop-all">Stop all containers</button></form>
+  {% else %}<p class="muted">None running.</p>{% endif %}
+</aside>
+</div>
+<script>
+document.getElementById('find').addEventListener('input', function(){
+  var term = this.value.trim().toLowerCase();
+  document.querySelectorAll('.account').forEach(function(a){ a.hidden = a.dataset.name.indexOf(term) < 0; });
+});
+</script>
+{% endblock %}

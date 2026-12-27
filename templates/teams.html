@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Find teammates · DevHub{% endblock %}
+{% block body %}
+<h1>Find teammates</h1>
+<div class="cols">
+<section>
+  {% for t in posts %}
+  <article class="card">
+    <strong>{{ t.name }}</strong> <span class="small muted">by <a href="/u/{{ t.username }}">{{ t.username }}</a></span>
+    <p class="wrapped">{{ t.need }}</p>
+    {% if t.owner %}
+      {% for a in asks if a.post_id == t.id %}
+      <form method="post" class="row">{{ csrf() }}<input type="hidden" name="post" value="{{ t.id }}"><input type="hidden" name="user" value="{{ a.user_id }}">
+        <span><a href="/u/{{ a.username }}">{{ a.username }}</a> {{ a.note }}</span>
+        <button class="btn small-btn primary" name="action" value="accept">Accept</button>
+        <button class="btn small-btn" name="action" value="decline">Decline</button></form>
+      {% else %}<p class="small muted">No requests yet.</p>{% endfor %}
+    {% elif t.member %}<p class="small muted">You're on this team.</p>
+    {% elif t.asked %}<p class="small muted">Request sent.</p>
+    {% else %}
+      <form method="post" class="row">{{ csrf() }}<input type="hidden" name="post" value="{{ t.id }}">
+        <input name="note" maxlength="200" placeholder="How can you help?" aria-label="How can you help?">
+        <button class="btn" name="action" value="ask">Ask to join</button></form>
+    {% endif %}
+    <div class="row">
+      {% if t.owner or teacher %}<form method="post">{{ csrf() }}<input type="hidden" name="post" value="{{ t.id }}"><button class="link small" name="action" value="close">Close post</button></form>{% endif %}
+      {% if not t.owner %}<form method="post" action="/report" onsubmit="return confirm('Report this post to a teacher?')">{{ csrf() }}<input type="hidden" name="kind" value="team"><input type="hidden" name="target" value="{{ t.id }}"><button class="link small">Report</button></form>{% endif %}
+    </div>
+  </article>
+  {% else %}<div class="empty">No one is looking for teammates yet.</div>{% endfor %}
+</section>
+<aside>
+  <h2>Find teammates</h2>
+  {% if owned %}
+  <form method="post" class="card stack">{{ csrf() }}
+    <label>Project <select name="project">{% for p in owned %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
+    <label>Who do you need? <textarea name="need" rows="3" maxlength="300" required></textarea></label>
+    <button class="btn primary" name="action" value="post">Post request</button>
+  </form>
+  {% else %}<p class="muted">Create a project first, then ask for teammates here.</p>{% endif %}
+</aside>
+</div>
+{% endblock %}

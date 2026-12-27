@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Lesson paths</h1>
+{% for name, items in tracks.items() %}
+<h2>{{ name }} {% if 'lesson:%s:%d' % (name, items|length - 1) in done %}🏅 {{ name }} badge{% endif %}</h2>
+<ol>{% for item in items %}<li>
+{% if loop.first or 'lesson:%s:%d' % (name, loop.index0 - 1) in done %}<a href="/lessons/{{ name }}/{{ loop.index0 }}">{{ item[0] }}</a>
+{% else %}{{ item[0] }} (locked){% endif %}
+{% if 'lesson:%s:%d' % (name, loop.index0) in done %}(done){% endif %}</li>{% endfor %}</ol>
+{% endfor %}
+{% endblock %}

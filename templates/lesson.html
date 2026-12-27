@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/lessons">All lessons</a></p>
+<h1>{{ title }}</h1><p>{{ brief }}</p>
+<form method="post">{{ csrf() }}
+<textarea name="code" rows="12" class="code-edit" aria-label="Your code">
+{{ code }}</textarea><p><button>Check my code</button></p></form>
+<p role="status">{{ result or '' }} {% if more %}<a href="/lessons/{{ track }}/{{ n + 1 }}">Next lesson</a>{% endif %}</p>
+{% if g.hint %}<p><b>Hint:</b> {{ g.hint }}</p>{% endif %}
+{% endblock %}

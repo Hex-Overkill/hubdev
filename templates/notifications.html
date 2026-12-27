@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Notifications · DevHub{% endblock %}
+{% block body %}
+<div class="feed-col">
+<h1>Notifications</h1>
+{% for n in rows %}
+<a class="card" href="{{ n.url }}">{% if not n.seen %}<span class="dot">New</span> {% endif %}{{ n.text }}<div class="small muted">{{ n.at }}</div></a>
+{% else %}<div class="empty">Nothing yet. Answers and team requests will show up here.</div>{% endfor %}
+</div>
+{% endblock %}

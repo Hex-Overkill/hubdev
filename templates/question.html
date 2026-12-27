@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="feed-col">
+<p><a href="/help">Help</a></p>
+<h1>{{ item.title }}</h1>
+<p class="small muted">Asked by <a href="/u/{{ item.username }}">{{ item.username }}</a></p>
+<div class="md">{{ item.body|md }}</div>
+<form method="post" action="/report" onsubmit="return confirm('Report this question and its answers to a teacher?')">{{ csrf() }}<input type="hidden" name="kind" value="help"><input type="hidden" name="target" value="{{ item.id }}"><button class="link small">Report</button></form>
+{% if can_ask %}<form method="post">{{ csrf() }}<button class="btn primary" name="action" value="ask_group">Ask my group</button></form>{% endif %}
+<h2>Answers</h2>
+{% for a in answers %}
+<div class="card">
+  <strong><a href="/u/{{ a.username }}">{{ a.username }}</a></strong> {% if item.solved == a.id %}<span class="badge open">Solved it</span>{% endif %}
+  <div class="md">{{ a.body|md }}</div>
+  <form method="post" class="row">{{ csrf() }}<input type="hidden" name="answer" value="{{ a.id }}">
+    {% if item.user_id == me.id and a.user_id != me.id and not item.solved %}<button class="btn small-btn" name="action" value="solved">This solved it</button>{% endif %}
+    {% if teacher or a.user_id == me.id %}<button class="link small" name="action" value="delete">Delete</button>{% endif %}
+  </form>
+</div>
+{% else %}<p class="muted">No answers yet.</p>{% endfor %}
+<form method="post" class="stack">{{ csrf() }}
+  <textarea name="body" rows="4" maxlength="2000" required aria-label="Your answer" placeholder="Explain it so they can try it themselves."></textarea>
+  <button class="btn primary" name="action" value="answer">Post answer</button>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/contests">Contests</a></p><h1>{{ c.title }}</h1>
+<p>{{ state }}: {{ c.starts.replace('T', ' ') }} to {{ c.ends.replace('T', ' ') }}</p>
+<ul>{% for k in keys if k in tasks %}<li>{% if state == 'live' %}<a href="/contests/{{ c.id }}/{{ k }}">{{ tasks[k].title }}</a>{% else %}{{ tasks[k].title }}{% endif %},
+{{ tasks[k].points }} points {% if k in done %}(solved){% endif %}</li>{% else %}<li>Tasks appear when the contest starts.</li>{% endfor %}</ul>
+<h2>Scoreboard</h2><ol>{% for r in board %}<li>{{ r.username }}: {{ r.pts }} points, {{ r.solved }} solved</li>{% else %}<p>No solves yet.</p>{% endfor %}</ol>
+{% if state != 'ended' %}<script>setTimeout(() => location.reload(), 15000);</script>{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/classes/{{ c.id }}">{{ c.name }}</a></p><h1>{{ a.title }}</h1>
+<p class="wrapped">{{ a.brief }}</p><p>Due {{ a.due }}</p>
+{% if not owner %}<form method="post" onsubmit="return {{ 'confirm(\'Resubmitting clears your grade. Continue?\')' if subs else 'true' }}">{{ csrf() }}
+<select name="project" aria-label="Project">{% for p in mine %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select> <button>Submit project</button></form>{% endif %}
+{% if owner %}<form method="post" action="/assignments/{{ a.id }}/starter">{{ csrf() }}<label>Starter files from
+<select name="project">{% for p in mine %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label> <button>Save starter files</button></form>
+{% elif has_starter(a.id) %}<form method="post" action="/assignments/{{ a.id }}/start">{{ csrf() }}<button>Open my copy of the starter files</button></form>{% endif %}
+<h2>{{ 'Submissions' if owner else 'Your submission' }}</h2>
+{% for h in subs %}<section class="card"><p><b>{{ h.username }}</b>{% if h.late %} (late){% endif %}
+<a href="/handins/{{ h.id }}/run" target="_blank">Run</a> <a href="/handins/{{ h.id }}/zip">Download code</a></p>
+{% if owner %}<form method="post" action="/handins/{{ h.id }}/grade">{{ csrf() }}<input name="grade" value="{{ h.grade }}" placeholder="Grade" aria-label="Grade">
+<input name="feedback" value="{{ h.feedback }}" placeholder="Feedback" aria-label="Feedback"> <button>Save grade</button></form>
+{% else %}<p>Grade: {{ h.grade or 'not graded yet' }} {{ h.feedback }}</p>{% endif %}</section>
+{% else %}<p>Nothing submitted yet.</p>{% endfor %}
+{% endblock %}

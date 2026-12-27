@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<h1>{{ level }}, {{ total }} XP</h1>
+<ul>{% for k, t in tasks.items() if k not in locked %}<li><a href="/challenges/{{ k }}">{{ t.title }}</a>, {{ t.points }} XP {% if 'task:' + k in done %}(solved){% endif %}</li>{% endfor %}</ul>
+<h2>Top developers</h2><p><a href="?">All time</a> | <a href="?range=week">Last 7 days</a></p>
+<ol>{% for r in rows %}<li>{{ r.username }}: {{ r.pts }} XP</li>{% else %}<p>No XP yet. Solve a challenge to lead.</p>{% endfor %}</ol>
+{% endblock %}

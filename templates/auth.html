@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Create account' if mode=='register' else 'Sign in' }} · DevHub{% endblock %}
+{% block body %}
+<div class="landing">
+<div class="pitch">
+  <img src="{{ url_for('static', filename='signup.jpg') }}" alt="" width="970" height="398">
+  <p class="slogan">The networking platform for <b>developers</b>.</p>
+  <p class="muted">Meet other coders, share projects, join classes and grow your skills together.</p>
+</div>
+<section class="auth">
+  <h1>{{ 'Join the workshop' if mode=='register' else 'Welcome back' }}</h1>
+  <p class="muted">Share code, files and half-baked ideas with your crew.</p>
+  <form method="post" class="stack" enctype="multipart/form-data">
+    {{ csrf() }}
+    <label>Username <input name="username" required autofocus autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required autocomplete="{{ 'new-password' if mode=='register' else 'current-password' }}"></label>
+    {% if mode=='register' %}<label>Mobile number <input type="tel" name="phone" required autocomplete="tel" maxlength="20" value="{{ request.form.get('phone','') }}"></label>
+    <label>Profile picture (up to 3 MB) <input type="file" name="avatar" required accept="image/png,image/jpeg,image/gif,image/webp"></label>{% endif %}
+    {% if invite %}<label>Invite code <input name="invite" required></label>{% endif %}
+    {% if mode=='register' %}<p class="small muted">Teachers can see the date you last used DevHub.</p>{% endif %}
+    <button class="btn primary">{{ 'Create account' if mode=='register' else 'Sign in' }}</button>
+  </form>
+  <p class="muted">
+    {% if mode=='register' %}Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+    {% else %}New here? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}
+  </p>
+</section>
+</div>
+{% endblock %}

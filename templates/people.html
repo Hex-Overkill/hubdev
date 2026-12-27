@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}People · DevHub{% endblock %}
+{% block body %}
+<h1>People</h1>
+<div class="cols">
+<section>
+  <form method="get" class="row"><input type="search" name="q" value="{{ term }}" placeholder="Search by name or skill, e.g. Flask" aria-label="Search people"></form>
+  {% for p in rows %}
+  <article class="card">
+    <a href="/u/{{ p.username }}"><strong>{{ p.username }}</strong></a>
+    {% if p.bio %}<p>{{ p.bio }}</p>{% endif %}
+    {% if p.skills %}<p class="small">Can do: {{ p.skills }}</p>{% endif %}
+    {% if p.learning %}<p class="small muted">Wants to learn: {{ p.learning }}</p>{% endif %}
+  </article>
+  {% else %}<div class="empty">No profiles found. Save yours so classmates can find you.</div>{% endfor %}
+</section>
+<aside>
+  <h2>Following</h2>
+  <div class="card">
+    {% for name, projects in following.items() %}<p><a href="/u/{{ name }}"><strong>{{ name }}</strong></a>{% for pid, title in projects[:3] %}<br><a class="small" href="/showcase/{{ pid }}">{{ title }}</a>{% endfor %}</p>
+    {% else %}<p class="muted small">Open a classmate's profile and press Follow.</p>{% endfor %}
+  </div>
+  <h2>Your profile</h2>
+  <form method="post" class="card stack">{{ csrf() }}
+    <label>About you <textarea name="bio" rows="3" maxlength="300">{{ mine.bio if mine }}</textarea></label>
+    <label>What you can do <input name="skills" maxlength="150" value="{{ mine.skills if mine }}"></label>
+    <label>What you want to learn <input name="learning" maxlength="150" value="{{ mine.learning if mine }}"></label>
+    <label>Link to your work <input name="link" maxlength="200" value="{{ mine.link if mine }}"></label>
+    <p class="small muted">Everyone in DevHub can see this. Leave out phone numbers, addresses and other contact details.</p>
+    <button class="btn primary">Save profile</button>
+  </form>
+</aside>
+</div>
+{% endblock %}

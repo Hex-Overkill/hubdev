@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="teach">
+<div class="t-head">
+  <div><h1>Teacher dashboard</h1><p class="muted">{{ grading|length }} to grade, {{ waiting|length }} question{{ '' if waiting|length==1 else 's' }} waiting</p></div>
+  <div class="row">
+    <a class="btn primary" href="#new">New challenge</a>
+    <a class="btn" href="/teacher/report.csv">Download progress (CSV)</a>
+  </div>
+</div>
+
+{% if classes %}<form method="get" class="t-filter">
+  <label for="class">Show team</label>
+  <select id="class" name="class" onchange="this.form.submit()"><option value="">All students</option>
+    {% for c in classes %}<option value="{{ c.id }}" {% if c.id == picked %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <noscript><button class="btn small-btn">Show</button></noscript>
+</form>{% endif %}
+
+<div class="stats">
+  {% for label, n, url in stats %}<a class="card{% if n and label in ['Work to grade','Unanswered questions','Open reports'] %} hot{% endif %}" href="{{ url }}"><strong>{{ n }}</strong><span class="muted small">{{ label }}</span></a>{% endfor %}
+</div>
+
+<nav class="row pad" aria-label="Teacher actions">
+  <a class="btn" href="/classes">Manage teams</a>
+  <a class="btn" href="/people">View students</a>
+  <a class="btn" href="/contests">Contests</a>
+  <a class="btn" href="/reports">Review reports</a>
+  <a class="btn" href="/admin">Manage accounts</a>
+</nav>
+
+<div class="t-grid">
+  <section class="card" id="grade"><h2>Work to grade</h2>
+    {% for h in grading %}<div class="t-grade">
+      <div class="t-item"><span>{{ h.username }}: {{ h.title }}{% if h.late %} <span class="badge">Late</span>{% endif %}</span><a class="btn small-btn" href="/assignments/{{ h.assignment_id }}">Open work</a></div>
+      <form method="post" action="{{ url_for('grade_handin', hid=h.id, **{'class': picked}) }}">{{ csrf() }}<input type="hidden" name="back" value="teacher">
+        <input name="grade" required maxlength="20" placeholder="Grade" aria-label="Grade for {{ h.username }}">
+        <input name="feedback" maxlength="1000" placeholder="Comment (optional)" aria-label="Comment for {{ h.username }}">
+        <button class="btn small-btn primary">Save grade</button></form>
+    </div>
+    {% else %}<p class="muted">Nothing waiting.</p>{% endfor %}
+  </section>
+  <section class="card" id="questions"><h2>Unanswered questions</h2>
+    {% for r in waiting %}<div class="t-item"><span>{{ r.title }} <span class="small muted">by {{ r.username }}</span></span><a class="btn small-btn" href="/help/{{ r.id }}">Answer</a></div>
+    {% else %}<p class="muted">Every question has an answer.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Overdue in the last 30 days</h2>
+    {% if overdue %}<form method="post" action="{{ url_for('nudge_all', **{'class': picked}) }}" onsubmit="return confirm('Send a reminder for every item in this list?')">{{ csrf() }}<button class="btn small-btn">Nudge everyone</button></form>{% endif %}
+    {% for o in overdue %}<div class="t-item"><span><strong>{{ o.username }}</strong>: <a href="/assignments/{{ o.aid }}">{{ o.title }}</a><br><span class="small muted">{{ o.name }}, due {{ o.due }}</span></span>
+      <form method="post" action="{{ url_for('nudge', uid=o.uid, **{'class': picked}) }}">{{ csrf() }}<input type="hidden" name="assignment" value="{{ o.aid }}"><button class="btn small-btn">Nudge</button></form></div>
+    {% else %}<p class="muted">No missing assignments.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Due in the next 14 days</h2>
+    {% for day, label, url in due %}<div class="t-item"><span>{{ label }}<br><span class="small muted">Due {{ day }}</span></span><a class="btn small-btn" href="{{ url }}">Open</a></div>
+    {% else %}<p class="muted">Nothing due.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Who needs help</h2>
+    {% for name, why, uid in behind %}<div class="t-item"><span><strong>{{ name }}</strong><br><span class="small muted">{{ why }}</span></span><div class="row t-acts"><a class="btn small-btn" href="/u/{{ name }}">View profile</a>
+      <form method="post" action="{{ url_for('nudge', uid=uid, **{'class': picked}) }}">{{ csrf() }}<button class="btn small-btn">Nudge</button></form></div></div>
+    {% else %}<p class="muted">Everyone has been active.</p>{% endfor %}
+  </section>
+</div>
+
+<div class="two">
+  <form method="post" action="/admin" class="card stack">{{ csrf() }}<input type="hidden" name="back" value="teacher">
+    <label>Announcement <textarea name="text" rows="2" maxlength="300" placeholder="Shown to everyone signed in. Leave empty to clear.">{{ announcement }}</textarea></label>
+    <button class="btn primary" name="action" value="announce">Save announcement</button>
+  </form>
+  <form method="post" action="/classes" class="card stack">{{ csrf() }}
+    <label>New team name <input name="name" required maxlength="60"></label>
+    <label>Who can join <select name="kind"><option value="private">Private: invite code</option><option value="public">Public</option></select></label>
+    <button class="btn primary">Create team</button>
+  </form>
+</div>
+
+{% if classes %}<form method="post" action="{{ url_for('make_groups') }}" class="card row" onsubmit="return confirm('Make new study groups? This replaces the current groups for that class.')">{{ csrf() }}
+  <label>Team <select name="class">{% for c in classes %}<option value="{{ c.id }}" {% if c.id == picked %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  <label>Largest group <select name="size"><option>3</option><option>4</option><option>5</option></select></label>
+  <button class="btn primary">Make study groups</button>
+</form>{% endif %}
+
+<details id="new" class="t-fold" {% if form %}open{% endif %}><summary><h2>New challenge</h2></summary>
+<form method="post" class="card stack">{{ csrf() }}<label>Title <input name="title" required value="{{ form.title }}"></label>
+<label>Instructions <textarea name="brief" rows="3" required>{{ form.brief }}</textarea></label>
+<label>Type <select name="lang"><option value="js">JavaScript function solve()</option><option value="flask" {% if form.lang == 'flask' %}selected{% endif %}>Flask routes</option></select></label>
+<label>XP <input name="points" type="number" min="1" max="500" value="{{ form.points or 50 }}"></label>
+<label>Deadline (optional) <input name="deadline" type="date" value="{{ form.deadline }}"></label>
+<label>Test cases <textarea name="cases" rows="4" required>{{ form.cases }}</textarea></label>
+<p>JavaScript, [arguments, answer]: <code>[[[2, 3], 5], [[10, 1], 11]]</code><br>
+Flask, [path, response text]: <code>[["/add/2/3", "5"]]</code></p>
+<button class="btn primary">Create challenge</button></form>
+</details>
+
+<h2>Your challenges</h2>
+<section class="card">
+{% for key, t in tasks.items() if key not in ['even-sum','reverse-words','add-route'] %}
+<div class="t-item"><span><a href="/challenges/{{ key }}">{{ t.title }}</a><br><span class="small muted">{{ t.points }} XP{% if t.deadline %}, due {{ t.deadline }}{% endif %}</span></span>
+<form method="post" action="{{ url_for('delete_challenge', cid=key[1:]|int) }}" onsubmit="return confirm('Delete this challenge?')">{{ csrf() }}<button class="btn small-btn danger">Delete</button></form></div>
+{% else %}<p class="muted">None yet. Create one above.</p>{% endfor %}
+</section>
+
+<details id="subs" class="t-fold"><summary><h2>Submissions ({{ subs|length }})</h2></summary>
+{% for s in subs %}<details class="card"><summary>{{ s.username }}: {{ tasks[s.task].title if s.task in tasks else s.task }}, {{ s.passed }}/{{ s.total }}, {{ s.at }} UTC{% if s.late %} (late){% endif %}</summary><pre class="code">{{ s.code }}</pre></details>
+{% else %}<p class="muted">No submissions yet.</p>{% endfor %}
+</details>
+<script>
+(function(){
+  function show(){ var d = location.hash && document.querySelector('details.t-fold' + location.hash.replace(/[^#\w-]/g,'')); if (d) { d.open = true; d.scrollIntoView(); } }
+  window.addEventListener('hashchange', show); show();
+  document.querySelectorAll('a[href="#new"],a[href="#subs"]').forEach(function(a){ a.addEventListener('click', function(){ document.querySelector(a.getAttribute('href')).open = true; }); });
+})();
+</script>
+</div>
+{% endblock %}

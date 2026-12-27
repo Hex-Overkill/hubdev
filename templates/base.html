@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>document.documentElement.classList.add('js')</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+<title>{% block title %}DevHub{% endblock %}</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body{% if me %} class="in"{% endif %}>
+<header class="top">
+  <a class="brand" href="{{ url_for('dashboard') }}"><img class="logo" src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="30" height="30">DevHub</a>
+  {% if me %}
+  <nav class="nav" id="nav" aria-label="Main"><a href="/projects">Projects</a> <a href="/sandbox">Sandbox IDE</a> <a href="/me">My profile</a> <a href="/classes">Teams</a> <a href="/people">People</a> <a href="/teams">Find teammates</a> <a href="/help">Help</a> <a href="/showcase">Showcase</a> <details class="menu"><summary>Learn</summary><div class="menu-list"><a href="/lessons">Lessons</a><a href="/challenges">Challenges</a><a href="/contests">Contests</a></div></details> {% if is_teacher %}<a href="/teacher">Teacher</a> <a href="/admin">Admin</a>{% endif %}</nav>
+  {% endif %}
+  <div class="who">
+    {% if me %}<a href="/notifications" aria-label="Notifications, {{ note_count }} unread">🔔{% if note_count %} <span class="dot">{{ note_count }}</span>{% endif %}</a>{% endif %}
+    <button type="button" id="theme" class="link" aria-label="Switch between dark and light theme" title="Switch theme">Theme</button>
+    {% if me %}
+    <form method="post" action="{{ url_for('logout') }}" class="signout">
+      {{ csrf() }}<span class="uname">{{ me.username }}</span><button class="link">Sign out</button>
+    </form>
+    <button type="button" id="navbtn" aria-controls="nav" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button>
+    {% endif %}
+  </div>
+</header>
+<main class="wrap">
+  {% if me and announcement %}<div class="flash announce" role="note">{{ announcement }}</div>{% endif %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+{% if g.project %}<footer class="keys small muted">Shortcuts: <kbd>/</kbd> search · <kbd>g</kbd> then <kbd>f</kbd> files, <kbd>b</kbd> board, <kbd>t</kbd> tasks, <kbd>p</kbd> posts, <kbd>i</kbd> ideas, <kbd>m</kbd> members</footer>{% endif %}
+<script>
+(function(){
+  var root = document.documentElement;
+  var nb = document.getElementById('navbtn'), nav = document.getElementById('nav');
+  function menu(open){ nav.classList.toggle('open', open); nb.setAttribute('aria-expanded', open); }
+  if (nb) {
+    nb.addEventListener('click', function(){ menu(!nav.classList.contains('open')); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') menu(false); });
+    nav.querySelectorAll('a').forEach(function(a){ if (location.pathname.indexOf(a.getAttribute('href')) === 0) a.setAttribute('aria-current','page'); });
+    var learn = nav.querySelector('details');
+    if (learn.querySelector('[aria-current]')) learn.classList.add('here');
+    document.addEventListener('click', function(e){ if (!learn.contains(e.target)) learn.open = false; });
+  }
+  var tab = document.querySelector('.tabs a.on');
+  if (tab) tab.parentNode.scrollLeft = tab.offsetLeft - 16;
+  var tabs = document.querySelector('.tabs');
+  if (tabs) {
+    var fade = function(){ tabs.classList.toggle('more', tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft > 2); };
+    tabs.addEventListener('scroll', fade); window.addEventListener('resize', fade); fade();
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.stats strong').forEach(function(n){
+      var end = parseInt(n.textContent, 10), start;
+      if (!end) return;
+      requestAnimationFrame(function step(t){
+        start = start || t;
+        var p = Math.min((t - start) / 700, 1);
+        n.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(step);
+      });
+    });
+  }
+  document.getElementById('theme').addEventListener('click', function(){
+    var next = root.dataset.theme === 'light' ? 'dark' : 'light';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch(e) {}
+    if (window.syncHl) syncHl();
+  });
+  {% if g.project %}
+  var base = "/p/{{ g.project.id }}/", go = {f:'', b:'board', t:'issues', p:'posts', i:'ideas', m:'members'}, armed = false, timer;
+  document.addEventListener('keydown', function(e){
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var t = e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || e.target.isContentEditable) return;
+    if (e.key === '/') { var s = document.getElementById('q'); if (s) { e.preventDefault(); s.focus(); s.select(); } return; }
+    if (armed && go.hasOwnProperty(e.key)) { armed = false; location.href = base + go[e.key]; return; }
+    armed = e.key === 'g'; clearTimeout(timer); if (armed) timer = setTimeout(function(){ armed = false; }, 1200);
+  });
+  {% endif %}
+})();
+</script>
+</body>
+</html>

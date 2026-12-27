@@ -1,0 +1,46 @@
+{% extends "project_base.html" %}
+{% block content %}
+<div class="cols">
+<section>
+  <h2>People</h2>
+  {% for m in members %}
+  <div class="card row between">
+    <span><strong>{{ m.username }}</strong> <span class="badge">{{ m.role }}</span></span>
+    {% if m.role != 'owner' and (g.role == 'owner' or m.id == me.id) %}
+    <form method="post" action="{{ url_for('member_remove', pid=g.project.id, uid=m.id) }}" onsubmit="return confirm('Continue?')">{{ csrf() }}<button class="btn small-btn danger">{{ 'Leave' if m.id == me.id else 'Remove' }}</button></form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+<aside>
+  <h2>Backup</h2>
+  <div class="card">
+    <p class="small muted">Everything in this project in one .zip: every file and version, plus tasks, comments, ideas, posts (with photos) and activity as readable JSON.</p>
+    <a class="btn" href="{{ url_for('export_project', pid=g.project.id) }}">Download full backup</a>
+  </div>
+  {% if g.role == 'owner' %}
+  <h2>Add a friend</h2>
+  <form method="post" class="stack card">
+    {{ csrf() }}
+    <label>Username <input name="username" required></label>
+    <button class="btn primary">Add to project</button>
+    <p class="small muted">They need an account first. Share the site address (and invite code) with them.</p>
+  </form>
+  <h2>Project settings</h2>
+  <form method="post" action="{{ url_for('project_settings', pid=g.project.id) }}" class="stack card">
+    {{ csrf() }}
+    <label>Name <input name="name" value="{{ g.project.name }}" required></label>
+    <label>Description <textarea name="description" rows="3">{{ g.project.description }}</textarea></label>
+    <button class="btn">Save</button>
+  </form>
+  <h2>Danger zone</h2>
+  <form method="post" action="{{ url_for('project_delete', pid=g.project.id) }}" class="stack card danger-zone">
+    {{ csrf() }}
+    <label>Type <b>{{ g.project.name }}</b> to delete everything
+      <input name="confirm" autocomplete="off"></label>
+    <button class="btn danger">Delete project</button>
+  </form>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

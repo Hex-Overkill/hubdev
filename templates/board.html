@@ -1,0 +1,60 @@
+{% extends "project_base.html" %}
+{% block content %}
+<p class="small muted">Drag cards between columns, or use the arrow buttons on touch screens.</p>
+<div class="board">
+  {% for key, label in col_defs %}
+  <section class="col">
+    <header class="col-head"><strong>{{ label }}</strong> <span class="count" data-count="{{ key }}">{{ totals[key] }}</span></header>
+    <div class="drop" data-status="{{ key }}">
+      {% for i in cols[key] %}
+      <article class="kcard" draggable="true" data-id="{{ i.id }}">
+        <a href="{{ url_for('issue_view', pid=g.project.id, iid=i.id) }}">{{ i.title }}</a>
+        <div class="small muted">
+          {% if i.assignee %}<span class="chip">{{ i.assignee }}</span>{% endif %}
+          {% if i.n_comments %}<span>{{ i.n_comments }} comment{{ '' if i.n_comments==1 else 's' }}</span>{% endif %}
+        </div>
+        <div class="kmove">
+          {% if key != 'open' %}<form method="post" action="{{ url_for('issue_move', pid=g.project.id, iid=i.id) }}">{{ csrf() }}<input type="hidden" name="status" value="{{ 'open' if key=='doing' else 'doing' }}"><button title="Move left" aria-label="Move left">◀</button></form>{% endif %}
+          {% if key != 'closed' %}<form method="post" action="{{ url_for('issue_move', pid=g.project.id, iid=i.id) }}">{{ csrf() }}<input type="hidden" name="status" value="{{ 'doing' if key=='open' else 'closed' }}"><button title="Move right" aria-label="Move right">▶</button></form>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+      {% if key == 'closed' and totals.closed > cols.closed|length %}<p class="small muted">Showing the latest {{ cols.closed|length }} of {{ totals.closed }}. See the rest under Tasks.</p>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('issues', pid=g.project.id) }}" class="quick">
+      {{ csrf() }}<input type="hidden" name="status" value="{{ key }}"><input type="hidden" name="from" value="board">
+      <input name="title" placeholder="Add a card" maxlength="150" required aria-label="New card in {{ label }}">
+    </form>
+  </section>
+  {% endfor %}
+</div>
+<script>
+(function(){
+  const csrf = {{ session.csrf|tojson }};
+  let dragged = null;
+  document.querySelectorAll('.kcard').forEach(c => {
+    c.addEventListener('dragstart', e => { dragged = c; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.id); });
+    c.addEventListener('dragend', () => { c.classList.remove('dragging'); document.querySelectorAll('.drop').forEach(d => d.classList.remove('over')); });
+  });
+  document.querySelectorAll('.drop').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+    col.addEventListener('dragleave', e => { if (!col.contains(e.relatedTarget)) col.classList.remove('over'); });
+    col.addEventListener('drop', async e => {
+      e.preventDefault(); col.classList.remove('over');
+      if (!dragged || dragged.parentElement === col) return;
+      col.prepend(dragged);
+      document.querySelectorAll('.drop').forEach(d => {
+        const n = d.querySelectorAll('.kcard').length;
+        const el = document.querySelector(`[data-count="${d.dataset.status}"]`); if (el) el.textContent = n;
+      });
+      const fd = new FormData(); fd.append('status', col.dataset.status);
+      try {
+        const r = await fetch(`/p/{{ g.project.id }}/issues/${dragged.dataset.id}/move`, {method:'POST', body: fd, headers: {'X-CSRF': csrf, 'X-Requested-With': 'fetch'}});
+        if (!r.ok) throw 0;
+      } catch(err) { alert('Could not move the card. The page will reload.'); }
+      location.reload();
+    });
+  });
+})();
+</script>
+{% endblock %}

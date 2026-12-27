@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Contests</h1>
+<ul>{% for c in rows %}<li><a href="/contests/{{ c.id }}">{{ c.title }}</a>, {{ c.starts.replace('T', ' ') }} to {{ c.ends.replace('T', ' ') }}
+({{ 'upcoming' if now < c.starts else 'ended' if now >= c.ends else 'live now' }})</li>{% else %}<li>No contests yet.</li>{% endfor %}</ul>
+{% if teacher %}<form method="post" class="card stack">{{ csrf() }}<h2>New contest</h2>
+<label>Title <input name="title" required></label>
+<label>Starts <input type="datetime-local" name="starts" required></label>
+<label>Ends <input type="datetime-local" name="ends" required></label>
+{% for k, t in tasks.items() %}<label><input type="checkbox" name="tasks" value="{{ k }}"> {{ t.title }}</label>{% endfor %}
+<button>Create contest</button></form>{% endif %}
+{% endblock %}
